@@ -23,7 +23,11 @@ create policy "Public update portfolio" on public.portfolio_state
 
 export function getCloudConfig() {
   const url = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  const key = (
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
   return {
     enabled: Boolean(url && key),
     url,
@@ -32,12 +36,16 @@ export function getCloudConfig() {
 }
 
 function getHeaders(key, extra = {}) {
-  return {
+  const headers = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     'Content-Type': 'application/json',
     ...extra,
   };
+  // Legacy JWT anon keys (eyJ...) expect Authorization: Bearer; new sb_publishable_ keys must only use apikey
+  if (!key.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
 }
 
 export async function fetchCloudPortfolio() {
