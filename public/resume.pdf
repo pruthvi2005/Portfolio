@@ -1,0 +1,54 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+6 0 obj << /Length 3218 >> stream
+0.95 0.35 0.22 RG 1.5 w 48 718 m 564 718 l S
+0.85 0.85 0.85 RG 0.6 w 48 644 m 564 644 l S
+0.85 0.85 0.85 RG 0.6 w 48 586 m 564 586 l S
+0.85 0.85 0.85 RG 0.6 w 48 502 m 564 502 l S
+0.85 0.85 0.85 RG 0.6 w 48 382 m 564 382 l S
+0.85 0.85 0.85 RG 0.6 w 48 312 m 564 312 l S
+BT /F2 19 Tf 48 748 Td (T S VENKATA PRUTHVI REDDY) Tj ET
+BT /F1 8.8 Tf 48 730 Td (Bengaluru  |  pruthvireddy618@gmail.com  |  9353142256  |  linkedin.com/in/pruthvireddy  |  github.com/pruthvi2005) Tj ET
+BT /F2 11.5 Tf 48 700 Td (PROFESSIONAL SUMMARY) Tj ET
+BT /F1 9.5 Tf 48 684 Td (Software engineer with full SDLC experience in design, development, and maintenance across Python, Flask,) Tj ET
+BT /F1 9.5 Tf 48 671 Td (FastAPI, SQL, and MongoDB, backed by strong fundamentals in DSA, OOP, DBMS, and REST APIs. Combines) Tj ET
+BT /F1 9.5 Tf 48 658 Td (published AI healthcare research credibility with leadership as Department Placement Coordinator.) Tj ET
+BT /F2 11.5 Tf 48 630 Td (EDUCATION) Tj ET
+BT /F2 9.5 Tf 48 614 Td (Dr T. Thimmaiah Institute of Technology  |  B.E. in Computer Science Engineering \(AI & ML\)  |  Nov 2022 - 2026) Tj ET
+BT /F2 11.5 Tf 48 572 Td (EXPERIENCE) Tj ET
+BT /F2 10 Tf 48 556 Td (Dyashin Technosoft - AI Engineer Intern  \(Feb 2026 - May 2026 | Bengaluru\)) Tj ET
+BT /F1 9.2 Tf 48 542 Td (- Designed and developed an AI-based employee retention predictor using Python and Scikit-Learn.) Tj ET
+BT /F1 9.2 Tf 48 529 Td (- Improved employee risk identification efficiency by 40% via predictive analytics and automated scoring.) Tj ET
+BT /F1 9.2 Tf 48 516 Td (- Built an interactive HR analytics dashboard supporting workforce insights and retention analytics.) Tj ET
+BT /F2 11.5 Tf 48 488 Td (PROJECTS) Tj ET
+BT /F2 10 Tf 48 472 Td (Mental Health Portal  \(Flask, SQLAlchemy, SQLite, Python, HTML, CSS, JavaScript\)) Tj ET
+BT /F1 9.2 Tf 48 458 Td (- Built a full-stack mental health platform with appointment booking and a GPT-powered AI support chatbot.) Tj ET
+BT /F1 9.2 Tf 48 445 Td (- Designed secure auth & REST APIs for 3 user roles \(patients, doctors, admins\), cutting manual queries by 60%.) Tj ET
+BT /F2 10 Tf 48 423 Td (AI Lung Cancer Detection System  \(Python, Flask, TensorFlow, CNN\)) Tj ET
+BT /F1 9.2 Tf 48 409 Td (- Built a deep learning lung cancer classifier achieving 95%+ test accuracy across 4 tissue classes.) Tj ET
+BT /F1 9.2 Tf 48 396 Td (- Automated image analysis delivering predictions in under 2 seconds in a responsive drag-and-drop Flask app.) Tj ET
+BT /F2 11.5 Tf 48 368 Td (TECHNICAL SKILLS) Tj ET
+BT /F1 9.2 Tf 48 352 Td (Languages: Python, JavaScript, SQL  |  Frameworks: Flask, FastAPI) Tj ET
+BT /F1 9.2 Tf 48 339 Td (Databases: MySQL, MongoDB, SQLite  |  Libraries: Pandas, Scikit-Learn, TensorFlow) Tj ET
+BT /F1 9.2 Tf 48 326 Td (Tools & Concepts: Git, Linux, Postman, DSA, OOP, DBMS, REST APIs, Unit Testing, SDLC, ETL/ELT Pipelines) Tj ET
+BT /F2 11.5 Tf 48 298 Td (PUBLICATIONS & LEADERSHIP) Tj ET
+BT /F1 9.2 Tf 48 282 Td (Feel Free - Managing Emotional Disabilities \(July 2025\): Published AI mental health platform research.) Tj ET
+BT /F1 9.2 Tf 48 269 Td (Department Placement Coordinator: Managed campus recruitment for 60+ peers and supervised mini-project teams.) Tj ET
+endstream endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer << /Size 7 /Root 1 0 R >>
+startxref
+3666
+%%EOF
