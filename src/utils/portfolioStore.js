@@ -182,7 +182,7 @@ export async function saveCustomResumeFile(file) {
   await saveCustomResumeBlob(blob);
 }
 
-export async function loadCustomResumeUrl() {
+export async function loadCustomResumeBlob() {
   try {
     const db = await openAssetsDb();
     const blob = await new Promise((resolve, reject) => {
@@ -192,6 +192,15 @@ export async function loadCustomResumeUrl() {
       req.onerror = () => reject(req.error);
     });
     db.close();
+    return blob || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadCustomResumeUrl() {
+  try {
+    const blob = await loadCustomResumeBlob();
     if (!blob) return null;
     return URL.createObjectURL(blob);
   } catch {
@@ -234,6 +243,8 @@ export function usePortfolioData() {
   const [cloudError, setCloudError] = useState('');
   const pushTimerRef = useRef(null);
   const isEditingRef = useRef(false);
+  const localVersionRef = useRef(0);
+  const pendingPushRef = useRef(null);
 
   const refreshResumeBlob = useCallback(async () => {
     const url = await loadCustomResumeUrl();
@@ -249,8 +260,10 @@ export function usePortfolioData() {
 
   const pullFromCloud = useCallback(async () => {
     if (!getCloudConfig().enabled || isEditingRef.current) return;
+    const startVersion = localVersionRef.current;
     try {
       const row = await fetchCloudPortfolio();
+      if (localVersionRef.current !== startVersion || isEditingRef.current) return;
       if (row && row.data) {
         const merged = deepMerge(DEFAULT_PROFILE, row.data);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -278,10 +291,27 @@ export function usePortfolioData() {
     pullFromCloud();
     const interval = setInterval(pullFromCloud, 20000);
     const onFocus = () => pullFromCloud();
+    const flushPending = () => {
+      if (!pendingPushRef.current) return;
+      const { nextProfile, resumeDataUrl } = pendingPushRef.current;
+      pendingPushRef.current = null;
+      if (pushTimerRef.current) {
+        clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
+      pushCloudPortfolio(nextProfile, resumeDataUrl, { keepalive: true }).catch(() => {});
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushPending();
+    };
     window.addEventListener('focus', onFocus);
+    window.addEventListener('pagehide', flushPending);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('pagehide', flushPending);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [cloudEnabled, pullFromCloud]);
 
@@ -321,12 +351,15 @@ export function usePortfolioData() {
   const scheduleCloudPush = useCallback((nextProfile, resumeDataUrl) => {
     if (!getCloudConfig().enabled) return;
     isEditingRef.current = true;
+    pendingPushRef.current = { nextProfile, resumeDataUrl };
     setCloudStatus('syncing');
     if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
 
     pushTimerRef.current = setTimeout(async () => {
+      const payload = pendingPushRef.current || { nextProfile, resumeDataUrl };
+      pendingPushRef.current = null;
       try {
-        await pushCloudPortfolio(nextProfile, resumeDataUrl);
+        await pushCloudPortfolio(payload.nextProfile, payload.resumeDataUrl);
         setCloudStatus('synced');
         setCloudError('');
         setLastSyncedAt(new Date());
@@ -341,6 +374,7 @@ export function usePortfolioData() {
 
   const updateProfile = useCallback(
     (updater) => {
+      localVersionRef.current += 1;
       setProfileState((prev) => {
         const next = typeof updater === 'function' ? updater(prev) : updater;
         try {
@@ -359,6 +393,7 @@ export function usePortfolioData() {
 
   const uploadResume = useCallback(
     async (file) => {
+      localVersionRef.current += 1;
       await saveCustomResumeFile(file);
       const dataUrl = getCloudConfig().enabled ? await fileToDataUrl(file) : undefined;
       const sizeKb = Math.max(1, Math.round(file.size / 1024));
@@ -401,6 +436,7 @@ export function usePortfolioData() {
   );
 
   const resetResume = useCallback(async () => {
+    localVersionRef.current += 1;
     await clearCustomResumeFile();
     let nextSnapshot;
     setProfileState((prev) => {
@@ -435,6 +471,7 @@ export function usePortfolioData() {
   }, []);
 
   const resetAllData = useCallback(async () => {
+    localVersionRef.current += 1;
     await clearCustomResumeFile();
     localStorage.removeItem(STORAGE_KEY);
     setProfileState(DEFAULT_PROFILE);
@@ -455,9 +492,22 @@ export function usePortfolioData() {
 
   const pushNowToCloud = useCallback(async () => {
     if (!getCloudConfig().enabled) return false;
+    if (pushTimerRef.current) {
+      clearTimeout(pushTimerRef.current);
+      pushTimerRef.current = null;
+    }
+    pendingPushRef.current = null;
+    isEditingRef.current = false;
     setCloudStatus('syncing');
     try {
-      await pushCloudPortfolio(profile);
+      let resumeDataUrl;
+      if (profile.links?.hasCustomResume) {
+        const blob = await loadCustomResumeBlob();
+        if (blob) {
+          resumeDataUrl = await fileToDataUrl(blob);
+        }
+      }
+      await pushCloudPortfolio(profile, resumeDataUrl);
       setCloudStatus('synced');
       setCloudError('');
       setLastSyncedAt(new Date());

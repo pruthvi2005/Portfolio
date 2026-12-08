@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
   Briefcase,
@@ -13,6 +14,7 @@ import {
   EyeOff,
   FileText,
   FolderGit2,
+  Github,
   Inbox,
   KeyRound,
   Lock,
@@ -26,10 +28,16 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useRealtimeSchedule } from '../utils/timeStatus';
-import { SUPABASE_SETUP_SQL } from '../utils/cloudSync';
+import {
+  loadGitHubPublishConfig,
+  publishProfileToGitHub,
+  saveGitHubPublishConfig,
+  SUPABASE_SETUP_SQL,
+} from '../utils/cloudSync';
 import {
   deleteInboxMessage,
   isAdminSessionUnlocked,
+  loadCustomResumeBlob,
   loadInboxMessages,
   setAdminSessionUnlocked,
   updateAdminPasscode,
@@ -73,6 +81,10 @@ export function AdminPage({
   const [confirmPass, setConfirmPass] = useState('');
   const [passChangeMsg, setPassChangeMsg] = useState('');
   const [sqlCopied, setSqlCopied] = useState(false);
+  const [ghCfg, setGhCfg] = useState(() => loadGitHubPublishConfig());
+  const [ghPublishing, setGhPublishing] = useState(false);
+  const [ghPublishMsg, setGhPublishMsg] = useState('');
+  const [ghCommitUrl, setGhCommitUrl] = useState('');
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [messages, setMessages] = useState(() => loadInboxMessages());
@@ -385,7 +397,9 @@ export function AdminPage({
               >
                 <span
                   className={`status-dot ${
-                    cloudStatus === 'error'
+                    !cloudEnabled
+                      ? 'status-busy'
+                      : cloudStatus === 'error'
                       ? 'status-offline'
                       : cloudStatus === 'syncing'
                       ? 'status-busy'
@@ -399,7 +413,7 @@ export function AdminPage({
                       : cloudStatus === 'error'
                       ? 'Cloud Error (Saved Locally)'
                       : 'Global Cloud Synced'
-                    : 'Local Browser Sync'}{' '}
+                    : 'This Device Only'}{' '}
                   (
                   {lastSyncedAt.toLocaleTimeString([], {
                     hour: '2-digit',
@@ -476,6 +490,46 @@ export function AdminPage({
       </header>
 
       <div className="container-editorial" style={{ paddingTop: '1.75rem' }}>
+        {!cloudEnabled && (
+          <div
+            style={{
+              padding: '0.95rem 1.2rem',
+              marginBottom: '1rem',
+              borderRadius: 16,
+              backgroundColor: 'rgba(251, 191, 36, 0.1)',
+              border: '1px solid rgba(251, 191, 36, 0.35)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', flex: '1 1 320px' }}>
+              <AlertTriangle
+                size={17}
+                style={{ color: 'var(--status-busy)', flexShrink: 0, marginTop: 2 }}
+              />
+              <div style={{ fontSize: '0.83rem', lineHeight: 1.5, color: 'var(--fg)' }}>
+                <strong>Local Device Mode:</strong> Edits made here are saved only in this browser
+                and will <strong>not</strong> appear on other devices yet. Connect{' '}
+                <strong>Supabase Cloud Sync</strong> (instant) or{' '}
+                <strong>Publish to GitHub</strong> (auto-redeploy) to update your live site
+                globally.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('deploy')}
+              className="btn-contrast"
+              style={{ padding: '0.42rem 0.9rem', fontSize: '0.78rem' }}
+            >
+              <Cloud size={13} />
+              <span>Setup Global Sync</span>
+            </button>
+          </div>
+        )}
+
         {/* Live Preview Status Banner */}
         <div
           className="editorial-card"
@@ -499,7 +553,9 @@ export function AdminPage({
             </span>
           </div>
           <span style={{ fontSize: '0.78rem', color: 'var(--fg-muted)' }}>
-            Changes here save instantly and update any open portfolio tab in real time.
+            {cloudEnabled
+              ? 'Changes sync automatically to your global Supabase database.'
+              : 'Changes preview instantly on this device. Use Deploy & Live Sync to publish globally.'}
           </span>
         </div>
 
@@ -2006,6 +2062,126 @@ export function AdminPage({
                       {SUPABASE_SETUP_SQL}
                     </pre>
                   </div>
+                </SectionCard>
+
+                <SectionCard
+                  title="Publish Directly to GitHub Repo (No Database Needed)"
+                  description="If you deployed from GitHub to Vercel or Netlify, you can push your latest edits (and uploaded résumé PDF) straight to your GitHub repo. Vercel/Netlify will automatically rebuild and make the changes live globally on every device."
+                >
+                  <div className="form-grid-3" style={{ marginBottom: '0.85rem' }}>
+                    <div>
+                      <Label>GitHub Repository (owner/repo)</Label>
+                      <input
+                        style={inputStyle}
+                        placeholder="e.g. pruthvi2005/portfolio"
+                        value={ghCfg.repo}
+                        onChange={(e) => {
+                          const next = { ...ghCfg, repo: e.target.value };
+                          setGhCfg(next);
+                          saveGitHubPublishConfig(next);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label>Branch</Label>
+                      <input
+                        style={inputStyle}
+                        placeholder="main"
+                        value={ghCfg.branch}
+                        onChange={(e) => {
+                          const next = { ...ghCfg, branch: e.target.value };
+                          setGhCfg(next);
+                          saveGitHubPublishConfig(next);
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <Label>GitHub Token (stored only in this browser)</Label>
+                      <input
+                        type="password"
+                        style={inputStyle}
+                        placeholder="github_pat_..."
+                        value={ghCfg.token}
+                        onChange={(e) => {
+                          const next = { ...ghCfg, token: e.target.value };
+                          setGhCfg(next);
+                          saveGitHubPublishConfig(next);
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: '0.78rem', color: 'var(--fg-muted)', marginBottom: '0.9rem', lineHeight: 1.5 }}>
+                    Create a fine-grained token at{' '}
+                    <strong>GitHub → Settings → Developer settings → Personal access tokens</strong>{' '}
+                    with <code>Contents: Read and write</code> access to your portfolio repo only.
+                    Your token stays strictly in this device&apos;s browser storage and is never published.
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      disabled={ghPublishing}
+                      className="btn-contrast"
+                      style={{ opacity: ghPublishing ? 0.7 : 1 }}
+                      onClick={async () => {
+                        setGhPublishing(true);
+                        setGhPublishMsg('');
+                        setGhCommitUrl('');
+                        try {
+                          saveGitHubPublishConfig(ghCfg);
+                          const resumeBlob = rawProfile.links?.hasCustomResume
+                            ? await loadCustomResumeBlob()
+                            : null;
+                          const res = await publishProfileToGitHub({
+                            repoSlug: ghCfg.repo,
+                            branch: ghCfg.branch,
+                            token: ghCfg.token,
+                            profileData: rawProfile,
+                            resumeBlob,
+                          });
+                          setGhCommitUrl(res.commitUrl);
+                          setGhPublishMsg(
+                            `ok:Published to ${res.repo}! Your host (Vercel/Netlify) will auto-deploy globally in ~30–60s.`
+                          );
+                        } catch (err) {
+                          setGhPublishMsg(`error:${err?.message || 'GitHub publish failed'}`);
+                        } finally {
+                          setGhPublishing(false);
+                        }
+                      }}
+                    >
+                      <Github size={14} />
+                      <span>{ghPublishing ? 'Publishing to GitHub...' : 'Publish Changes to GitHub'}</span>
+                    </button>
+
+                    {ghCommitUrl && (
+                      <a
+                        href={ghCommitUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-outline"
+                        style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                      >
+                        <span>View Commit</span>
+                        <ArrowUpRight size={13} />
+                      </a>
+                    )}
+                  </div>
+
+                  {ghPublishMsg && (
+                    <div
+                      style={{
+                        marginTop: '0.85rem',
+                        fontSize: '0.8rem',
+                        color: ghPublishMsg.startsWith('ok:')
+                          ? 'var(--status-available)'
+                          : '#f87171',
+                      }}
+                    >
+                      {ghPublishMsg.replace(/^(ok:|error:)/, '')}
+                    </div>
+                  )}
                 </SectionCard>
 
                 <SectionCard
